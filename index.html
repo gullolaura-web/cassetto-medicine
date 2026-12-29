@@ -47,6 +47,10 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 .btn{border:0;border-radius:13px;padding:13px 18px;font-weight:700;cursor:pointer;font:inherit;background:var(--blue);color:#fff}
 .btn.ghost{background:#eef4fb;color:var(--blue)}.btn.danger{background:var(--redbg);color:var(--red)}
 #scanVideo{width:100%;border-radius:16px;background:#000;display:none;margin-top:12px}
+#scanner{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column}
+#scanner.open{display:flex}#scanner video{flex:1;width:100%;object-fit:cover;min-height:0}
+#scanner .bar{padding:16px;color:#fff;text-align:center;font-weight:700;background:rgba(0,0,0,.85)}
+#scanner .frame{position:absolute;left:8%;right:8%;top:32%;height:22%;border:3px solid #2ee6a8;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
 .empty{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center;box-shadow:var(--shadow);color:var(--muted)}
 .bar-row{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin:10px 0;font-weight:600}
 .bar{height:12px;background:#e9eef6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));border-radius:99px}
@@ -67,7 +71,9 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 <div id="list"></div>
 <div class="row" style="margin-top:16px"><button class="btn ghost" id="scanBtn">📷 Scansiona codice a barre</button>
 <button class="btn ghost" id="demoBtn">Carica esempi</button></div>
-<p class="muted" id="scanMsg"></p><video id="scanVideo" playsinline></video>
+<p class="muted" id="scanMsg"></p>
+<div class="row"><input id="manualCode" inputmode="numeric" placeholder="Oppure scrivi il codice a barre / AIC" style="flex:1;min-width:200px">
+<button class="btn ghost" id="lookupBtn">Cerca codice</button></div>
 </section>
 
 <section id="view-scadenze" class="hidden">
@@ -86,6 +92,9 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 </section>
 </main>
 
+<div id="scanner"><video id="scanVideo2" playsinline></video><div class="frame"></div>
+<div class="bar"><div id="scanHint">Inquadra il codice a barre della confezione</div>
+<div style="margin-top:12px"><button class="btn ghost" id="closeScanner">Chiudi</button></div></div></div>
 <button class="fab" id="addBtn" aria-label="Aggiungi farmaco">+</button>
 <nav>
 <button data-view="home" class="active"><span class="ic" data-icn="home"></span>Home</button>
@@ -192,10 +201,10 @@ $('bellBtn').onclick=()=>{expFilter=meds.some(m=>state(m)==='scaduta')?'scaduta'
 $('settingsBtn').onclick=()=>toast('Impostazioni: arriveranno con account e notifiche 🔔');
 function openMed(m,prefill={}){
  $('medTitle').textContent=m?'Modifica farmaco':'Aggiungi farmaco';
- $('mId').value=m?.id||'';$('mName').value=m?.name||prefill.name||'';$('mActive').value=m?.active||'';
+ $('mId').value=m?.id||'';$('mName').value=m?.name||prefill.name||'';$('mActive').value=m?.active||prefill.active||'';
  $('mCat').innerHTML=CATS.map(([i,col,c])=>`<option value="${c}">${c}</option>`).join('');
- $('mCat').value=m?.category||'Altro';$('mExpiry').value=m?.expiry||'';
- $('qtyVal').textContent=m?.qtyNum||1;$('mBarcode').value=m?.barcode||prefill.barcode||'';$('mNotes').value=m?.notes||'';
+ $('mCat').value=m?.category||prefill.category||'Altro';$('mExpiry').value=m?.expiry||'';
+ $('qtyVal').textContent=m?.qtyNum||1;$('mBarcode').value=m?.barcode||prefill.barcode||'';$('mNotes').value=m?.notes||prefill.notes||'';
  photoData=m?.photo||'';drawPhoto();
  $('deleteBtn').style.visibility=m?'visible':'hidden';
  $('medDialog').showModal();
@@ -225,21 +234,64 @@ $('demoBtn').onclick=()=>{const now=new Date(),add=n=>{const d=new Date(now);d.s
   {id:'d3'+Date.now(),name:'Enterogermina',active:'Fermenti lattici',category:'Digestione',expiry:add(9),qtyNum:2,barcode:'',notes:'',photo:''},
   {id:'d4'+Date.now(),name:'Cerotti assortiti',active:'',category:'Ferite e medicazioni',expiry:add(-2),qtyNum:1,barcode:'',notes:'Da sostituire',photo:''});
  save();toast('Esempi caricati');render();};
-let stream=null;
+let stream=null,scanning=false;
+
+let aifaCache=null;
+async function aifaLookup(code){
+  const cands=[...new Set([code,code.slice(1,10),code.slice(2,11),code.slice(3,12),code.slice(4,13)].filter(c=>c.length===9))];
+  if(!cands.length)return null;
+  try{
+    if(!aifaCache)aifaCache=fetch('https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv').then(r=>{if(!r.ok)throw 0;return r.text();});
+    const text=await aifaCache;
+    for(const aic of cands){
+      const i=text.indexOf('\n'+aic+';');
+      if(i>=0){const line=text.slice(i+1,text.indexOf('\n',i+1)).split(';');
+        const title=t=>t.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+        return {name:title(line[3]||''),active:title(line[11]||''),notes:[line[4],line[9]].filter(Boolean).join(' · ')};
+      }
+    }
+  }catch(e){aifaCache=null;}
+  return null;
+}
+async function lookupCode(code){
+  code=String(code).replace(/\D/g,'');
+  if(!code)return;
+  toast('Cerco il codice '+code+'…');
+  const known=meds.find(m=>(m.barcode||'').replace(/\D/g,'')===code);
+  if(known){openMed(null,{barcode:code,name:known.name,active:known.active,category:known.category});
+    toast('Già nel tuo cassetto: conferma scadenza e quantità');return;}
+  const aifa=await aifaLookup(code);
+  if(aifa){openMed(null,{barcode:code,...aifa});toast('Farmaco riconosciuto (banca dati AIFA): conferma scadenza e quantità ✓');return;}
+  // Open Products Facts / Open Food Facts (confezioni con EAN)
+  for(const host of ['world.openproductsfacts.org','world.openfoodfacts.org']){
+    try{const r=await fetch(`https://${host}/api/v2/product/${code}.json?fields=product_name,brands,quantity,generic_name`);
+      if(r.ok){const j=await r.json();
+        if(j.status===1&&j.product&&(j.product.product_name||j.product.generic_name)){
+          const name=[j.product.brands,j.product.product_name||j.product.generic_name].filter(Boolean).join(' ');
+          openMed(null,{barcode:code,name,notes:j.product.quantity?'Formato: '+j.product.quantity:''});
+          toast('Prodotto riconosciuto: conferma scadenza e quantità ✓');return;}}
+    }catch(e){}
+  }
+  openMed(null,{barcode:code});
+  toast('Codice letto, prodotto non in banca dati: completa nome e scadenza');
+}
+$('lookupBtn').onclick=()=>lookupCode($('manualCode').value);
+$('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter')lookupCode(e.target.value);});
+function stopScan(){scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$('scanner').classList.remove('open');}
+$('closeScanner').onclick=stopScan;
 $('scanBtn').onclick=async()=>{
  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){
-  $('scanMsg').textContent='Scansione non supportata da questo browser: inserisci il codice a mano toccando +.';return;}
+  $('scanMsg').textContent='Scansione con fotocamera non supportata da questo browser: scrivi il codice qui sotto e tocca “Cerca codice”.';return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-  const v=$('scanVideo');v.srcObject=stream;v.style.display='block';await v.play();
-  $('scanMsg').textContent='Inquadra il codice a barre della confezione…';
-  const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','code_128']});
-  const tick=async()=>{if(!stream)return;
+  const v=$('scanVideo2');v.srcObject=stream;$('scanner').classList.add('open');await v.play();
+  scanning=true;
+  let formats=['ean_13','ean_8','upc_a','code_128','code_39'];
+  try{const supported=await BarcodeDetector.getSupportedFormats();formats=formats.filter(f=>supported.includes(f));}catch(e){}
+  const detector=new BarcodeDetector({formats});
+  const tick=async()=>{if(!scanning)return;
    try{const codes=await detector.detect(v);
-    if(codes.length){const code=codes[0].rawValue;stopScan();
-     const known=meds.find(m=>m.barcode===code);toast('Codice letto: '+code);
-     openMed(null,{barcode:code,name:known?known.name:''});return;}}catch(e){}
+    if(codes.length){const code=codes[0].rawValue;stopScan();lookupCode(code);return;}}catch(e){}
    requestAnimationFrame(tick);};tick();
- }catch(e){$('scanMsg').textContent='Non riesco ad aprire la fotocamera: controlla i permessi o inserisci il codice a mano.';}};
-function stopScan(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('scanVideo').style.display='none';$('scanMsg').textContent='';}
+ }catch(e){$('scanMsg').textContent='Non riesco ad aprire la fotocamera: controlla i permessi o scrivi il codice qui sotto.';}};
 render();
 </script></body></html>
