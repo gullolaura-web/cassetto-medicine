@@ -234,7 +234,7 @@ $('demoBtn').onclick=()=>{const now=new Date(),add=n=>{const d=new Date(now);d.s
   {id:'d3'+Date.now(),name:'Enterogermina',active:'Fermenti lattici',category:'Digestione',expiry:add(9),qtyNum:2,barcode:'',notes:'',photo:''},
   {id:'d4'+Date.now(),name:'Cerotti assortiti',active:'',category:'Ferite e medicazioni',expiry:add(-2),qtyNum:1,barcode:'',notes:'Da sostituire',photo:''});
  save();toast('Esempi caricati');render();};
-let stream=null,scanning=false;
+let stream=null,scanning=false,zxingReader=null;
 
 let aifaCache=null;
 async function aifaLookup(code){
@@ -272,21 +272,34 @@ async function lookupCode(code){
 }
 $('lookupBtn').onclick=()=>lookupCode($('manualCode').value);
 $('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter')lookupCode(e.target.value);});
-function stopScan(){scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$('scanner').classList.remove('open');}
+function stopScan(){scanning=false;try{zxingReader?.reset();}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=null;$('scanner').classList.remove('open');}
 $('closeScanner').onclick=stopScan;
 $('scanBtn').onclick=async()=>{
- if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){
-  $('scanMsg').textContent='Scansione con fotocamera non supportata da questo browser: scrivi il codice qui sotto e tocca “Cerca codice”.';return;}
+ if(!navigator.mediaDevices?.getUserMedia){
+  $('scanMsg').textContent='Fotocamera non disponibile in questo browser: scrivi il codice qui sotto e tocca “Cerca codice”.';return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
   const v=$('scanVideo2');v.srcObject=stream;$('scanner').classList.add('open');await v.play();
   scanning=true;
-  let formats=['ean_13','ean_8','upc_a','code_128','code_39'];
-  try{const supported=await BarcodeDetector.getSupportedFormats();formats=formats.filter(f=>supported.includes(f));}catch(e){}
-  const detector=new BarcodeDetector({formats});
-  const tick=async()=>{if(!scanning)return;
-   try{const codes=await detector.detect(v);
-    if(codes.length){const code=codes[0].rawValue;stopScan();lookupCode(code);return;}}catch(e){}
-   requestAnimationFrame(tick);};tick();
- }catch(e){$('scanMsg').textContent='Non riesco ad aprire la fotocamera: controlla i permessi o scrivi il codice qui sotto.';}};
+  if('BarcodeDetector' in window){
+    let formats=['ean_13','ean_8','upc_a','code_128','code_39'];
+    try{const supported=await BarcodeDetector.getSupportedFormats();formats=formats.filter(f=>supported.includes(f));}catch(e){}
+    const detector=new BarcodeDetector({formats});
+    const tick=async()=>{if(!scanning)return;
+     try{const codes=await detector.detect(v);
+      if(codes.length){const code=codes[0].rawValue;stopScan();lookupCode(code);return;}}catch(e){}
+     requestAnimationFrame(tick);};tick();
+  }else{
+    // iPhone/Safari: libreria ZXing per leggere il codice dalla fotocamera
+    $('scanHint').textContent='Inquadra il codice a barre della confezione…';
+    if(!window.ZXing){
+      await new Promise((res,rej)=>{const sc=document.createElement('script');
+        sc.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+    }
+    zxingReader=new ZXing.BrowserMultiFormatReader();
+    zxingReader.decodeFromVideoElement(v,(result,err)=>{
+      if(result&&scanning){const code=result.getText();stopScan();lookupCode(code);}
+    });
+  }
+ }catch(e){stopScan();$('scanMsg').textContent='Non riesco ad aprire la fotocamera: controlla i permessi o scrivi il codice qui sotto.';}};
 render();
 </script></body></html>
