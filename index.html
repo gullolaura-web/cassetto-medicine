@@ -70,6 +70,7 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 <button class="link" id="sortBtn">Ordina ☰</button></div>
 <div id="list"></div>
 <div class="row" style="margin-top:16px"><button class="btn ghost" id="scanBtn">📷 Scansiona codice a barre</button>
+<button class="btn ghost" id="photoHomeBtn">📸 Scatta foto al codice</button>
 <button class="btn ghost" id="demoBtn">Carica esempi</button></div>
 <p class="muted" id="scanMsg"></p>
 <div class="row"><input id="manualCode" inputmode="numeric" placeholder="Oppure scrivi il codice a barre / AIC" style="flex:1;min-width:200px">
@@ -285,9 +286,10 @@ async function loadZXing(){
     sc.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
 }
 $('photoScanBtn').onclick=()=>$('photoScanInput').click();
+$('photoHomeBtn').onclick=()=>$('photoScanInput').click();
 $('photoScanInput').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  $('scanHint').textContent='Leggo il codice dalla foto…';
+  $('scanHint').textContent='Leggo il codice dalla foto…';$('scanMsg').textContent='Leggo il codice dalla foto…';
   try{
     await loadZXing();
     const hints=new Map();
@@ -298,9 +300,9 @@ $('photoScanInput').onchange=async e=>{
     await img.decode();
     const result=await reader.decodeFromImageElement(img);
     if(await lookupCode(result.getText(),true)){stopScan();return;}
-    $('scanHint').textContent='Foto letta, ma è il seriale: fotografa l’altro codice a barre del bollino';
+    $('scanHint').textContent='Foto letta, ma è il seriale: fotografa l’altro codice a barre del bollino';$('scanMsg').textContent='Foto letta, ma è il seriale: fotografa l’altro codice a barre del bollino';
   }catch(err){
-    $('scanHint').textContent='Non riesco a leggere il codice dalla foto: avvicinati, luce buona e codice ben a fuoco, poi riprova';
+    $('scanHint').textContent='Non riesco a leggere il codice dalla foto: avvicinati, luce buona e codice ben a fuoco, poi riprova';$('scanMsg').textContent='Non riesco a leggere il codice dalla foto: avvicinati, luce buona e codice ben a fuoco, poi riprova';
   }
 };
 $('scanBtn').onclick=async()=>{
