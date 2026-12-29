@@ -248,15 +248,15 @@ async function aifaLookup(code){
   }catch(e){aifaCache=null;}
   return null;
 }
-async function lookupCode(code){
+async function lookupCode(code,fromScan=false){
   code=String(code).replace(/\D/g,'');
   if(!code)return;
   toast('Cerco il codice '+code+'…');
   const known=meds.find(m=>(m.barcode||'').replace(/\D/g,'')===code);
   if(known){openMed(null,{barcode:code,name:known.name,active:known.active,category:known.category});
-    toast('Già nel tuo cassetto: conferma scadenza e quantità');return;}
+    toast('Già nel tuo cassetto: conferma scadenza e quantità');return true;}
   const aifa=await aifaLookup(code);
-  if(aifa){openMed(null,{barcode:code,...aifa});toast('Farmaco riconosciuto (banca dati AIFA): conferma scadenza e quantità ✓');return;}
+  if(aifa){openMed(null,{barcode:code,...aifa});toast('Farmaco riconosciuto (banca dati AIFA): conferma scadenza e quantità ✓');return true;}
   // Open Products Facts / Open Food Facts (confezioni con EAN)
   for(const host of ['world.openproductsfacts.org','world.openfoodfacts.org']){
     try{const r=await fetch(`https://${host}/api/v2/product/${code}.json?fields=product_name,brands,quantity,generic_name`);
@@ -264,11 +264,13 @@ async function lookupCode(code){
         if(j.status===1&&j.product&&(j.product.product_name||j.product.generic_name)){
           const name=[j.product.brands,j.product.product_name||j.product.generic_name].filter(Boolean).join(' ');
           openMed(null,{barcode:code,name,notes:j.product.quantity?'Formato: '+j.product.quantity:''});
-          toast('Prodotto riconosciuto: conferma scadenza e quantità ✓');return;}}
+          toast('Prodotto riconosciuto: conferma scadenza e quantità ✓');return true;}}
     }catch(e){}
   }
+  if(fromScan)return false;
   openMed(null,{barcode:code});
   toast('Codice letto, prodotto non in banca dati: completa nome e scadenza');
+  return false;
 }
 $('lookupBtn').onclick=()=>lookupCode($('manualCode').value);
 $('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter')lookupCode(e.target.value);});
@@ -286,7 +288,7 @@ $('scanBtn').onclick=async()=>{
     const detector=new BarcodeDetector({formats});
     const tick=async()=>{if(!scanning)return;
      try{const codes=await detector.detect(v);
-      if(codes.length){const code=codes[0].rawValue;stopScan();lookupCode(code);return;}}catch(e){}
+      if(codes.length){const code=codes[0].rawValue;if(await lookupCode(code,true)){stopScan();return;}$('scanHint').textContent='Codice letto ma non è il codice AIC: inquadra l’altro codice a barre del bollino';await new Promise(r=>setTimeout(r,1200));}}catch(e){}
      requestAnimationFrame(tick);};tick();
   }else{
     // iPhone/Safari: libreria ZXing per leggere il codice dalla fotocamera
@@ -296,8 +298,12 @@ $('scanBtn').onclick=async()=>{
         sc.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
     }
     zxingReader=new ZXing.BrowserMultiFormatReader();
-    zxingReader.decodeFromVideoElement(v,(result,err)=>{
-      if(result&&scanning){const code=result.getText();stopScan();lookupCode(code);}
+    let busy=false;
+    zxingReader.decodeFromVideoElement(v,async(result,err)=>{
+      if(result&&scanning&&!busy){busy=true;const code=result.getText();
+        if(await lookupCode(code,true)){stopScan();return;}
+        $('scanHint').textContent='Codice letto ma non è il codice AIC: inquadra l’altro codice a barre del bollino';
+        setTimeout(()=>busy=false,1500);}
     });
   }
  }catch(e){stopScan();$('scanMsg').textContent='Non riesco ad aprire la fotocamera: controlla i permessi o scrivi il codice qui sotto.';}};
