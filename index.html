@@ -7,7 +7,9 @@
 :root{--blue:#0b63e5;--teal:#0e9bb5;--ink:#101828;--muted:#667085;--line:#e4e9f2;--bg:#f7f9fc;--mint:#d9f2e7;--peach:#fdeeda;--pink:#fde3e8;--ok:#178a4c;--okbg:#dff3e6;--amber:#b25e09;--amberbg:#fdeeda;--red:#c0271b;--redbg:#fde3e8;--shadow:0 8px 24px rgba(16,24,40,.07)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:92px}
 .wrap{max-width:760px;margin:auto;padding:20px 18px}
-.top{display:flex;align-items:flex-start;gap:12px}.logo{font-size:42px;line-height:1;transform:rotate(-35deg)}
+.top{display:flex;align-items:flex-start;gap:12px}.logo{flex:none}.logo svg{width:52px;height:52px;display:block}
+.icn{display:inline-flex;align-items:center;justify-content:center}.icn svg{width:1em;height:1em}
+.cat .ic svg{width:34px;height:34px}.stat .ic svg{width:30px;height:30px}nav .ic svg{width:24px;height:24px}.iconbtn svg{width:22px;height:22px;vertical-align:middle}.thumb svg{width:34px;height:34px}
 h1{margin:0;font-size:clamp(27px,6.5vw,36px);font-weight:800;letter-spacing:-.6px;line-height:1.12}
 .top .spacer{flex:1}.iconbtn{position:relative;background:#fff;border:1px solid var(--line);border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;box-shadow:var(--shadow)}
 .dot{position:absolute;top:8px;right:10px;width:10px;height:10px;border-radius:50%;background:#e5484d;border:2px solid #fff}
@@ -53,10 +55,10 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 </style></head><body>
 <main class="wrap">
 <section id="view-home">
-<div class="top"><div class="logo">💊</div><h1>Il mio cassetto<br>dei farmaci</h1><div class="spacer"></div>
-<button class="iconbtn" id="bellBtn" aria-label="Avvisi">🔔<span class="dot hidden" id="bellDot"></span></button>
-<button class="iconbtn" id="settingsBtn" aria-label="Impostazioni">⚙️</button></div>
-<div class="search"><span>🔎</span><input id="search" placeholder="Cerca un farmaco..."></div>
+<div class="top"><div class="logo"><svg viewBox="0 0 64 64"><defs><linearGradient id="cap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12b5c9"/><stop offset="1" stop-color="#0b63e5"/></linearGradient></defs><g transform="rotate(-38 32 32)"><path d="M14 22h18v20H14a10 10 0 0 1 0-20z" fill="url(#cap)"/><path d="M32 22h18a10 10 0 0 1 0 20H32z" fill="#e8f3fb" stroke="url(#cap)" stroke-width="3"/></g></svg></div><h1>Il mio cassetto<br>dei farmaci</h1><div class="spacer"></div>
+<button class="iconbtn" id="bellBtn" aria-label="Avvisi"><svg viewBox="0 0 24 24" fill="none" stroke="#101828" stroke-width="1.8" stroke-linecap="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="dot hidden" id="bellDot"></span></button>
+<button class="iconbtn" id="settingsBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="#101828" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button></div>
+<div class="search"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#667085" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="search" placeholder="Cerca un farmaco..."></div>
 <div class="stats" id="stats"></div>
 <div class="row"><h2>Categorie</h2><div class="spacer"></div><button class="link" id="allCats">Vedi tutte</button></div>
 <div class="cats" id="cats"></div>
@@ -69,7 +71,7 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 </section>
 
 <section id="view-scadenze" class="hidden">
-<h1 style="font-size:32px">📅 Scadenze</h1>
+<h1 style="font-size:32px">Scadenze</h1>
 <div class="tabs" style="margin:18px 0" id="expTabs">
 <button data-exp="">Tutte</button><button data-exp="scadenza">In scadenza</button><button data-exp="scaduta">Scaduti</button>
 </div>
@@ -77,7 +79,7 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 </section>
 
 <section id="view-stats" class="hidden">
-<h1 style="font-size:32px">📊 Statistiche</h1>
+<h1 style="font-size:32px">Statistiche</h1>
 <div class="stats" id="stats2" style="margin-top:18px"></div>
 <h2>Farmaci per categoria</h2><div id="catBars"></div>
 <p class="muted" style="margin-top:24px">Prototipo: i dati restano salvati in questo browser. Nella versione vera ci saranno account, sincronizzazione e notifiche push.</p>
@@ -86,17 +88,17 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 
 <button class="fab" id="addBtn" aria-label="Aggiungi farmaco">+</button>
 <nav>
-<button data-view="home" class="active"><span class="ic">🏠</span>Home</button>
-<button data-view="home" data-focus="list"><span class="ic">💊</span>Farmaci</button>
-<button data-view="scadenze"><span class="ic">📅</span>Scadenze</button>
-<button data-view="stats"><span class="ic">📊</span>Statistiche</button>
+<button data-view="home" class="active"><span class="ic" data-icn="home"></span>Home</button>
+<button data-view="home" data-focus="list"><span class="ic" data-icn="pill"></span>Farmaci</button>
+<button data-view="scadenze"><span class="ic" data-icn="calendar"></span>Scadenze</button>
+<button data-view="stats"><span class="ic" data-icn="chart"></span>Statistiche</button>
 </nav>
 
 <dialog id="medDialog"><form class="dialog-body" id="medForm" method="dialog">
 <div class="dialog-head"><button type="button" class="cancel" id="cancelBtn">Annulla</button>
 <h2 id="medTitle">Aggiungi farmaco</h2><button class="save" type="submit">Salva</button></div>
 <input type="hidden" id="mId">
-<div class="photo" id="photoBox"><span class="ic">📷</span>Aggiungi foto<br><span class="muted">(confezione o blister)</span></div>
+<div class="photo" id="photoBox"><span class="ic"></span>Aggiungi foto<br><span class="muted">(confezione o blister)</span></div>
 <input type="file" id="mPhoto" accept="image/*" capture="environment" class="hidden">
 <label>Nome del farmaco <i>*</i></label><input id="mName" required placeholder="Es. Tachipirina">
 <label>Principio attivo</label><input id="mActive" placeholder="Es. Paracetamolo">
@@ -112,7 +114,28 @@ input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=[['🌡️','Febbre e dolore'],['🌀','Digestione'],['🛡️','Difese immunitarie'],['🩹','Ferite e medicazioni'],['🤧','Raffreddore e allergie'],['❤️','Cuore e pressione'],['🧴','Creme e pomate'],['👶','Bambini'],['📦','Altro']];
+
+const PATHS={
+ home:'<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+ pill:'<g transform="rotate(-38 12 12)"><rect x="3.5" y="8" width="17" height="8" rx="4"/><path d="M12 8v8"/></g>',
+ calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ chart:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+ cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+ alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V13M12 16.8v.2"/>',
+ thermo:'<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17.5" r="1.6"/>',
+ stomach:'<path d="M10 3v4c0 2-4 3-4 7a6 6 0 0 0 12 0c0-2-1-3-3-3.5S12 9 12 7V3"/>',
+ shield:'<path d="M12 3 5 5.5V11c0 4.5 3 8 7 10 4-2 7-5.5 7-10V5.5z"/><path d="m9 11.5 2 2 4-4"/>',
+ bandage:'<g transform="rotate(-38 12 12)"><rect x="3" y="8.5" width="18" height="7" rx="3.5"/><rect x="9.5" y="10" width="5" height="4" rx="1"/></g>',
+ sneeze:'<circle cx="9" cy="10" r="5"/><path d="M13 14l7 3M14.5 10.5 21 9M12 16l4 5"/>',
+ heart:'<path d="M12 20s-7-4.3-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.7-9 9-9 9z"/><path d="M4 12h4l2-3 3 5 2-2h5"/>',
+ tube:'<path d="M9 3h6M10 3v3l-2 3v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9l-2-3V3"/><path d="M8 14h8"/>',
+ baby:'<circle cx="12" cy="10" r="6"/><path d="M12 4c0-1.5 1.5-2 2.5-1.2"/><circle cx="9.8" cy="10" r=".4" fill="currentColor"/><circle cx="14.2" cy="10" r=".4" fill="currentColor"/><path d="M9.5 13.5a3.4 3.4 0 0 0 5 0"/>',
+ box:'<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="m4 8.5 8 4.5 8-4.5"/>',
+ camera:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7 10 4h4l1.5 3"/>'
+};
+const icn=(name,color='currentColor')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]||PATHS.pill}</svg>`;
+document.querySelectorAll('[data-icn]').forEach(el=>el.innerHTML=icn(el.dataset.icn));
+const CATS=[['thermo','#e0457b','Febbre e dolore'],['stomach','#f2762e','Digestione'],['shield','#0e9f6e','Difese immunitarie'],['bandage','#f59e0b','Ferite e medicazioni'],['sneeze','#7c5cd6','Raffreddore e allergie'],['heart','#e5484d','Cuore e pressione'],['tube','#0e9bb5','Creme e pomate'],['baby','#0b63e5','Bambini'],['box','#667085','Altro']];
 const CATMAP={'Antidolorifici e febbre':'Febbre e dolore','Stomaco e digestione':'Digestione','Vitamine e integratori':'Difese immunitarie','Pronto soccorso':'Ferite e medicazioni','Antibiotici e infezioni':'Altro','Occhi e orecchie':'Altro'};
 let meds=JSON.parse(localStorage.getItem('cassetto_medicine')||'[]').map(m=>({...m,category:CATMAP[m.category]||m.category,active:m.active||'',qtyNum:parseInt(m.qty)||1}));
 let activeCat='',expFilter='scadenza',sortByExpiry=false,photoData='';
@@ -125,20 +148,20 @@ function fmt(m){const[y,mo]=m.expiry.split('-');return mo+'/'+y;}
 function badge(m){const st=state(m),d=daysLeft(m);
  return st==='scaduta'?`<span class="badge b-bad">⚠️ Scaduto</span>`:st==='scadenza'?`<span class="badge b-warn">🕐 In scadenza · ${d} giorni</span>`:`<span class="badge b-ok">✓ Disponibile</span>`;}
 function medHtml(m){return `<button class="med" data-edit="${m.id}">
- <span class="thumb">${m.photo?`<img src="${m.photo}" alt="">`:'💊'}</span>
+ <span class="thumb">${m.photo?`<img src="${m.photo}" alt="">`:icn('pill','#0e9bb5')}</span>
  <span class="main"><span class="name">${esc(m.name)}</span>
  ${m.active?`<div class="active">${esc(m.active)}</div>`:''}
  <div class="exp">▣ Scadenza: ${fmt(m)}${m.qtyNum>1?' · Quantità: '+m.qtyNum:''}</div></span>
  ${badge(m)}<span class="chev">›</span></button>`;}
 function statsHtml(){const bad=meds.filter(m=>state(m)==='scaduta').length,warn=meds.filter(m=>state(m)==='scadenza').length;
- return `<div class="stat mint"><span class="ic">▣</span><b>${meds.length}</b><span>Farmaci</span></div>
- <div class="stat peach"><span class="ic">📅</span><b>${warn}</b><span>In scadenza</span></div>
- <div class="stat pink"><span class="ic">⚠️</span><b>${bad}</b><span>Scadut${bad===1?'o':'i'}</span></div>`;}
+ return `<div class="stat mint"><span class="ic">${icn('cube','#0e7c5f')}</span><b>${meds.length}</b><span>Farmaci</span></div>
+ <div class="stat peach"><span class="ic">${icn('calendar','#f2762e')}</span><b>${warn}</b><span>In scadenza</span></div>
+ <div class="stat pink"><span class="ic">${icn('alert','#e5484d')}</span><b>${bad}</b><span>Scadut${bad===1?'o':'i'}</span></div>`;}
 function render(){
  $('stats').innerHTML=statsHtml();$('stats2').innerHTML=statsHtml();
  const bad=meds.filter(m=>state(m)==='scaduta').length,warn=meds.filter(m=>state(m)==='scadenza').length;
  $('bellDot').classList.toggle('hidden',!(bad||warn));
- $('cats').innerHTML=CATS.map(([i,c])=>`<button class="cat${activeCat===c?' active':''}" data-cat="${c}"><span class="ic">${i}</span><b>${c}</b></button>`).join('');
+ $('cats').innerHTML=CATS.map(([i,col,c])=>`<button class="cat${activeCat===c?' active':''}" data-cat="${c}"><span class="ic">${icn(i,col)}</span><b>${c}</b></button>`).join('');
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{activeCat=activeCat===b.dataset.cat?'':b.dataset.cat;render();});
  const q=$('search').value.trim().toLowerCase();
  let items=meds.filter(m=>(!activeCat||m.category===activeCat)&&(!q||m.name.toLowerCase().includes(q)||(m.active||'').toLowerCase().includes(q)||(m.barcode||'').includes(q)));
@@ -152,9 +175,9 @@ function render(){
    const n=b.dataset.exp?meds.filter(m=>state(m)===b.dataset.exp).length:meds.length;
    b.textContent=(b.dataset.exp==='scadenza'?'In scadenza':b.dataset.exp==='scaduta'?'Scaduti':'Tutte')+' ('+n+')';
    b.classList.toggle('active',expFilter===b.dataset.exp);});
- const max=Math.max(1,...CATS.map(([,c])=>meds.filter(m=>m.category===c).length));
- $('catBars').innerHTML=CATS.map(([i,c])=>{const n=meds.filter(m=>m.category===c).length;
-  return `<div class="bar-row"><span>${i} ${c}</span><span class="bar"><i style="width:${n/max*100}%"></i></span><span>${n}</span></div>`;}).join('');
+ const max=Math.max(1,...CATS.map(([,,c])=>meds.filter(m=>m.category===c).length));
+ $('catBars').innerHTML=CATS.map(([i,col,c])=>{const n=meds.filter(m=>m.category===c).length;
+  return `<div class="bar-row"><span>${c}</span><span class="bar"><i style="width:${n/max*100}%"></i></span><span>${n}</span></div>`;}).join('');
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openMed(meds.find(m=>m.id===b.dataset.edit)));
 }
 function showView(v){['home','scadenze','stats'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
@@ -170,14 +193,14 @@ $('settingsBtn').onclick=()=>toast('Impostazioni: arriveranno con account e noti
 function openMed(m,prefill={}){
  $('medTitle').textContent=m?'Modifica farmaco':'Aggiungi farmaco';
  $('mId').value=m?.id||'';$('mName').value=m?.name||prefill.name||'';$('mActive').value=m?.active||'';
- $('mCat').innerHTML=CATS.map(([i,c])=>`<option value="${c}">${i} ${c}</option>`).join('');
+ $('mCat').innerHTML=CATS.map(([i,col,c])=>`<option value="${c}">${c}</option>`).join('');
  $('mCat').value=m?.category||'Altro';$('mExpiry').value=m?.expiry||'';
  $('qtyVal').textContent=m?.qtyNum||1;$('mBarcode').value=m?.barcode||prefill.barcode||'';$('mNotes').value=m?.notes||'';
  photoData=m?.photo||'';drawPhoto();
  $('deleteBtn').style.visibility=m?'visible':'hidden';
  $('medDialog').showModal();
 }
-function drawPhoto(){$('photoBox').innerHTML=photoData?`<img src="${photoData}" alt="Foto confezione">`:'<span class="ic">📷</span>Aggiungi foto<br><span class="muted">(confezione o blister)</span>';}
+function drawPhoto(){$('photoBox').innerHTML=photoData?`<img src="${photoData}" alt="Foto confezione">`:'<span class="ic">'+icn('camera','#667085')+'</span>Aggiungi foto<br><span class="muted">(confezione o blister)</span>';}
 $('photoBox').onclick=()=>$('mPhoto').click();
 $('mPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();
  img.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,640/img.width);
