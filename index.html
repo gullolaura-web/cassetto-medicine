@@ -241,7 +241,10 @@ async function aifaLookup(code){
   const cands=[...new Set([code,code.slice(1,10),code.slice(2,11),code.slice(3,12),code.slice(4,13)].filter(c=>c.length===9))];
   if(!cands.length)return null;
   try{
-    if(!aifaCache)aifaCache=fetch('https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv').then(r=>{if(!r.ok)throw 0;return r.text();});
+    if(!aifaCache)aifaCache=(async()=>{const url='https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv';
+      for(const u of [url,'https://api.allorigins.win/raw?url='+encodeURIComponent(url),'https://corsproxy.io/?url='+encodeURIComponent(url)]){
+        try{const r=await fetch(u);if(r.ok){const t=await r.text();if(t.includes('CODICE_AIC'))return t;}}catch(e){}}
+      throw 0;})();
     const text=await aifaCache;
     for(const aic of cands){
       const i=text.indexOf('\n'+aic+';');
