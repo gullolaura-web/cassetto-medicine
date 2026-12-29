@@ -1,0 +1,39 @@
+name: Aggiorna indice farmaci AIFA
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica banca dati AIFA e crea indice compatto
+        run: |
+          python3 - <<'PY'
+          import csv, io, json, urllib.request
+          url = "https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv"
+          req = urllib.request.Request(url, headers={"User-Agent": "cassetto-medicine"})
+          text = urllib.request.urlopen(req, timeout=120).read().decode("utf-8-sig", "replace")
+          def title(t):
+              return " ".join(w.capitalize() for w in (t or "").strip().split())
+          index = {}
+          for row in csv.DictReader(io.StringIO(text), delimiter=";"):
+              aic = (row.get("CODICE_AIC") or "").strip()
+              if len(aic) != 9:
+                  continue
+              notes = " · ".join(x for x in [(row.get("DESCRIZIONE") or "").strip(), (row.get("FORMA") or "").strip()] if x)
+              index[aic] = [title(row.get("DENOMINAZIONE")), title(row.get("PA_ASSOCIATI")), notes]
+          with open("aifa.json", "w", encoding="utf-8") as f:
+              json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
+          print("Farmaci indicizzati:", len(index))
+          PY
+      - name: Pubblica indice aggiornato
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add aifa.json
+          git diff --cached --quiet || git commit -m "Aggiorna indice farmaci AIFA"
+          git push
